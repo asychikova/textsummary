@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export default function Home() {
   const [mode, setMode] = useState("text");
@@ -13,15 +13,22 @@ export default function Home() {
   const [clearClicked, setClearClicked] = useState(false);
   const [summarizeClicked, setSummarizeClicked] = useState(false);
 
+  const [bgLoaded, setBgLoaded] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = "/background.jpg";
+    img.onload = () => setBgLoaded(true);
+  }, []);
 
   function switchMode(newMode) {
     setMode(newMode);
 
-    // clear result area when switching tabs
     setSummary("");
     setErr("");
     setStats(null);
     setLoading(false);
+
     if (newMode === "text") setUrl("");
     if (newMode === "url") setText("");
   }
@@ -64,9 +71,19 @@ export default function Home() {
 
   return (
     <main style={styles.page}>
+      <div
+        style={{
+          ...styles.bgLayer,
+          opacity: bgLoaded ? 1 : 0,
+        }}
+      />
+
       <div style={styles.card}>
-        <h1 style={styles.title}> AI summarizer</h1>
-        <p style={styles.subtitle}>Paste text or a URL and get a clean summary.</p>
+        <h1 style={styles.title}>AI Summarizer</h1>
+        <p style={styles.subtitle}>
+          Paste text or a URL and get a clean summary.
+        </p>
+
         <div style={styles.tabs}>
           <button
             onClick={() => switchMode("text")}
@@ -77,6 +94,7 @@ export default function Home() {
           >
             Text
           </button>
+
           <button
             onClick={() => switchMode("url")}
             style={{
@@ -87,6 +105,7 @@ export default function Home() {
             URL
           </button>
         </div>
+
         {mode === "text" ? (
           <textarea
             placeholder="Paste your text here..."
@@ -102,14 +121,14 @@ export default function Home() {
             onChange={(e) => setUrl(e.target.value)}
           />
         )}
+
         <button
           onClick={() => {
             setText("");
             setUrl("");
 
-            // trigger click color
             setClearClicked(true);
-            setTimeout(() => setClearClicked(false), 150); // return to normal after 150ms
+            setTimeout(() => setClearClicked(false), 150);
           }}
           style={{
             ...styles.clearButton,
@@ -121,7 +140,6 @@ export default function Home() {
 
         <button
           onClick={() => {
-            // trigger click color
             setSummarizeClicked(true);
             setTimeout(() => setSummarizeClicked(false), 150);
 
@@ -136,7 +154,6 @@ export default function Home() {
           {loading ? "Summarizing..." : "Summarize"}
         </button>
 
-
         {err && <div style={styles.error}>{err}</div>}
 
         {summary && (
@@ -146,9 +163,15 @@ export default function Home() {
 
             {stats && (
               <div style={styles.stats}>
-                <div><b>Original words:</b> {stats.original_words}</div>
-                <div><b>Summary words:</b> {stats.summary_words}</div>
-                <div><b>Reduction:</b> {stats.reduction_percent}%</div>
+                <div>
+                  <b>Original words:</b> {stats.original_words}
+                </div>
+                <div>
+                  <b>Summary words:</b> {stats.summary_words}
+                </div>
+                <div>
+                  <b>Reduction:</b> {stats.reduction_percent}%
+                </div>
               </div>
             )}
           </div>
@@ -159,43 +182,49 @@ export default function Home() {
 }
 
 const styles = {
-
   page: {
     minHeight: "100vh",
     display: "grid",
     placeItems: "center",
     padding: 24,
+    position: "relative",
+    overflow: "hidden",
+    color: "white",
+    fontFamily: "system-ui, sans-serif",
+  },
 
-    backgroundImage: 'url("/background.jpg")', 
+  // BACKGROUND fade-in layer
+  bgLayer: {
+    position: "absolute",
+    inset: 0,
+    backgroundImage: 'url("/background.jpg")',
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundRepeat: "no-repeat",
-
-    color: "white",
-    fontFamily: "system-ui, sans-serif",
+    transition: "opacity 1.2s ease",
+    zIndex: 0,
   },
 
   card: {
     width: "100%",
     maxWidth: 760,
-    background: "#15151c",
+    background: "rgba(21,21,28,0.85)",
     borderRadius: 16,
     padding: 24,
     boxShadow: "0 10px 30px rgba(0,0,0,0.4)",
+    position: "relative",
+    zIndex: 1,
+    backdropFilter: "blur(8px)",
   },
 
-  title: { 
+  title: {
     fontSize: 38,
     marginBottom: 6,
-    fontFamily:'  "DM Serif Text", serif',
+    fontFamily: '"DM Serif Text", serif',
     fontWeight: 400,
-    fontStyle: "normal",
   },
 
-  subtitle: { 
-    opacity: 0.8, 
-    marginBottom: 16 
-  },
+  subtitle: { opacity: 0.8, marginBottom: 16 },
 
   tabs: {
     display: "flex",
@@ -221,7 +250,6 @@ const styles = {
   textarea: {
     width: "100%",
     minHeight: 180,
-    resize: "vertical",
     padding: 12,
     borderRadius: 12,
     border: "1px solid #2e2e40",
@@ -231,7 +259,7 @@ const styles = {
     marginBottom: 12,
     fontSize: 15,
     lineHeight: 1.5,
-    resize: "none",     
+    resize: "none",
   },
 
   input: {
@@ -264,11 +292,11 @@ const styles = {
   },
 
   clearButtonActive: {
-    background: "rgba(59, 59, 245, 0.40)",  
+    background: "rgba(59, 59, 245, 0.40)",
   },
 
   buttonActive: {
-    background: "rgba(59, 59, 245, 0.75)", 
+    background: "rgba(59, 59, 245, 0.75)",
   },
 
   button: {
@@ -281,6 +309,7 @@ const styles = {
     border: "none",
     cursor: "pointer",
     fontSize: 16,
+    transition: "background 0.15s ease",
   },
 
   error: {
@@ -298,7 +327,9 @@ const styles = {
     background: "#0f0f16",
     border: "1px solid #2e2e40",
   },
+
   outputTitle: { fontSize: 18, marginBottom: 8 },
+
   summaryText: { whiteSpace: "pre-wrap", lineHeight: 1.6 },
 
   stats: {
@@ -309,3 +340,4 @@ const styles = {
     gap: 4,
   },
 };
+
